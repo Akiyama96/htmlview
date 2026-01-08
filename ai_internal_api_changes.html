@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>AI 坐席功能 - 内部接口修改文档</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 20px; line-height: 1.6; max-width: 1200px; margin: 0 auto; }
+    h3 { border-bottom: 2px solid #1a73e8; padding-bottom: 8px; color: #1a73e8; }
+    h4 { color: #333; margin-top: 32px; background: #f5f5f5; padding: 8px 12px; border-left: 4px solid #1a73e8; }
+    h5 { color: #555; margin-top: 20px; font-size: 15px; }
+    table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+    th, td { border: 1px solid #ddd; padding: 8px 12px; text-align: left; }
+    th { background: #f5f5f5; }
+    code { background: #f0f0f0; padding: 2px 6px; border-radius: 3px; font-family: "SF Mono", Monaco, monospace; }
+    pre { background: #2d2d2d; color: #f8f8f2; padding: 16px; border-radius: 6px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+    pre .comment { color: #6a9955; }
+    pre .key { color: #9cdcfe; }
+    pre .string { color: #ce9178; }
+    pre .number { color: #b5cea8; }
+    pre .ai-new { background: #3d5a3d; padding: 1px 4px; border-radius: 3px; }
+    .ai-tag { background: #e8f5e9; color: #2e7d32; padding: 2px 8px; border-radius: 3px; font-weight: 500; font-size: 12px; }
+    .ai-tag-new { background: #fff3cd; color: #856404; padding: 2px 8px; border-radius: 3px; font-weight: 500; font-size: 12px; }
+    .highlight { background: #fff3cd; }
+    .file-path { color: #666; font-size: 13px; font-family: monospace; }
+    blockquote { border-left: 4px solid #1a73e8; margin: 16px 0; padding: 8px 16px; background: #f8f9fa; }
+    .section { margin-bottom: 48px; }
+    .api-box { background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 6px; padding: 16px; margin: 16px 0; }
+    .method { display: inline-block; padding: 4px 10px; border-radius: 4px; font-weight: 600; font-size: 12px; margin-right: 8px; }
+    .method-get { background: #61affe; color: white; }
+    .method-post { background: #49cc90; color: white; }
+    .api-path { font-family: monospace; font-size: 14px; color: #333; }
+    .api-desc { color: #666; margin-top: 8px; }
+    hr { border: none; border-top: 1px solid #e9ecef; margin: 32px 0; }
+  </style>
+</head>
+<body>
+
+<h3>AI 坐席功能 - 内部接口修改文档</h3>
+
+<blockquote>
+<strong>说明:</strong> 本文档记录因 AI 坐席功能而<strong>修改的现有内部接口</strong>，不包含完全新增的 AI 坐席模块接口。<br><br>
+<span class="ai-tag-new">[AI-NEW]</span> 表示 AI 需求新增的字段<br>
+<span class="ai-tag">[AI-RECEPTIONIST]</span> AI 坐席相关<br>
+<span class="ai-tag">[AI-TRANSCRIPTION]</span> AI 转录相关<br>
+<span class="ai-tag">[AI-SUMMARY]</span> AI 摘要相关<br>
+<span class="ai-tag">[AI-PERMISSION]</span> AI 权限相关
+</blockquote>
+
+<hr>
+
+<!-- ==================== CDR V2 模块 ==================== -->
+<div class="section">
+<h4>1. CDR 通话记录模块</h4>
+<p class="file-path">Proto 文件: gosrv/src/basicsrv/proto/cdrv2.proto</p>
+
+<!-- Search API -->
+<h5>1.1 搜索通话记录</h5>
+<div class="api-box">
+  <span class="method method-get">GET</span>
+  <span class="api-path">/api/v2.0/cdr/search</span>
+  <p class="api-desc">搜索通话记录列表，新增 AI 坐席筛选参数</p>
+</div>
+
+<p><strong>请求参数（CdrV2SearchParam）- 新增字段:</strong></p>
+<table>
+  <tr><th>字段</th><th>类型</th><th>说明</th><th>标注</th></tr>
+  <tr class="highlight"><td>ai_transcription</td><td>string</td><td>AI转录/总结内容筛选</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+  <tr class="highlight"><td>ai_receptionist_list</td><td>string</td><td>AI坐席筛选，用逗号分隔id</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+  <tr class="highlight"><td>ai_receptionist_status</td><td>string</td><td>AI处理状态筛选</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+</table>
+
+<p><strong>请求示例:</strong></p>
+<pre>
+GET /api/v2.0/cdr/search?page=1&page_size=20<span class="ai-new">&ai_transcription=退款&ai_receptionist_list=9000,9001&ai_receptionist_status=resolved</span>
+</pre>
+
+<p><strong>响应示例（CdrV2ListResponse）:</strong></p>
+<pre>
+{
+  <span class="key">"errcode"</span>: <span class="number">0</span>,
+  <span class="key">"errmsg"</span>: <span class="string">"success"</span>,
+  <span class="key">"total_number"</span>: <span class="number">100</span>,
+  <span class="key">"data"</span>: [
+    {
+      <span class="key">"id"</span>: <span class="string">"12345"</span>,
+      <span class="key">"uid"</span>: <span class="string">"call-uuid-xxxxx"</span>,
+      <span class="key">"time"</span>: <span class="string">"2024-01-15 10:30:00"</span>,
+      <span class="key">"call_type"</span>: <span class="string">"inbound"</span>,
+      <span class="key">"call_from"</span>: <span class="string">"13800138000"</span>,
+      <span class="key">"call_to"</span>: <span class="string">"1001"</span>,
+      <span class="key">"last_status"</span>: <span class="string">"answered"</span>,
+      <span class="key">"queues"</span>: [],
+      <span class="key">"ring_groups"</span>: [],
+      <span class="ai-new"><span class="key">"ai_receptionist"</span>: [                     <span class="comment">// [AI-NEW] AI坐席信息</span>
+        {
+          <span class="key">"name"</span>: <span class="string">"AI客服助手"</span>,
+          <span class="key">"number"</span>: <span class="string">"9000"</span>,
+          <span class="key">"status"</span>: <span class="string">"resolved"</span>
+        }
+      ]</span>
+    }
+  ]
+}
+</pre>
+
+<p><strong>响应字段（CdrV2ListItem）- 新增字段:</strong></p>
+<table>
+  <tr><th>字段</th><th>类型</th><th>说明</th><th>标注</th></tr>
+  <tr class="highlight"><td>ai_receptionist</td><td>repeated CdrV2CallFeatureItem</td><td>所有通话阶段的AI坐席</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+</table>
+
+<!-- Detail API -->
+<h5>1.2 查询通话记录详情</h5>
+<div class="api-box">
+  <span class="method method-get">GET</span>
+  <span class="api-path">/api/v2.0/cdr/detail</span>
+  <p class="api-desc">查询通话记录详情，返回 AI 转录内容、AI 摘要、AI 坐席处理状态等</p>
+</div>
+
+<p><strong>响应示例（CdrV2DetailResponse）:</strong></p>
+<pre>
+{
+  <span class="key">"errcode"</span>: <span class="number">0</span>,
+  <span class="key">"errmsg"</span>: <span class="string">"success"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"basic"</span>: {
+      <span class="key">"id"</span>: <span class="string">"12345"</span>,
+      <span class="key">"uid"</span>: <span class="string">"call-uuid-xxxxx"</span>,
+      <span class="key">"time"</span>: <span class="string">"2024-01-15 10:30:00"</span>,
+      <span class="key">"call_type"</span>: <span class="string">"inbound"</span>,
+      <span class="key">"call_from"</span>: <span class="string">"13800138000"</span>,
+      <span class="key">"call_to"</span>: <span class="string">"1001"</span>,
+      <span class="key">"last_status"</span>: <span class="string">"answered"</span>,
+      <span class="key">"call_duration"</span>: <span class="number">180</span>,
+      <span class="key">"routing_duration"</span>: <span class="number">10</span>,
+      <span class="key">"handling_duration"</span>: <span class="number">170</span>,
+      <span class="key">"talk_duration"</span>: <span class="number">160</span>,
+      <span class="ai-new"><span class="key">"ai_receptionist_duration"</span>: <span class="number">60</span></span>       <span class="comment">// [AI-NEW] AI坐席通话时长</span>
+    },
+    <span class="key">"recording"</span>: { ... },
+    <span class="key">"timeline"</span>: [
+      {
+        <span class="key">"leg"</span>: <span class="number">1</span>,
+        <span class="key">"time"</span>: <span class="string">"2024-01-15 10:30:00"</span>,
+        <span class="key">"call_type"</span>: <span class="string">"inbound"</span>,
+        <span class="key">"call_from"</span>: <span class="string">"13800138000"</span>,
+        <span class="key">"call_to"</span>: <span class="string">"9000"</span>,
+        <span class="key">"status"</span>: <span class="string">"answered"</span>,
+        <span class="key">"call_duration"</span>: <span class="number">70</span>,
+        <span class="key">"talk_duration"</span>: <span class="number">60</span>,
+        <span class="ai-new"><span class="key">"has_ai_summary"</span>: <span class="number">1</span>,</span>                   <span class="comment">// [AI-NEW] 是否存在AI总结</span>
+        <span class="ai-new"><span class="key">"ai_receptionist_status"</span>: <span class="string">"transfered"</span></span> <span class="comment">// [AI-NEW] AI处理状态</span>
+      }
+    ],
+    <span class="ai-new"><span class="key">"ai_transcription"</span>: {                    <span class="comment">// [AI-NEW] AI转录内容</span>
+      <span class="key">"12345"</span>: <span class="string">"completed"</span>,
+      <span class="key">"12346"</span>: <span class="string">"processing"</span>
+    }</span>
+  }
+}
+</pre>
+
+<p><strong>响应字段 - 新增字段:</strong></p>
+<table>
+  <tr><th>位置</th><th>字段</th><th>类型</th><th>说明</th><th>标注</th></tr>
+  <tr class="highlight"><td>basic</td><td>ai_receptionist_duration</td><td>int32</td><td>AI坐席通话时长(秒)</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+  <tr class="highlight"><td>timeline[]</td><td>has_ai_summary</td><td>int32</td><td>是否存在AI总结 (0:无, 1:有)</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+  <tr class="highlight"><td>timeline[]</td><td>ai_receptionist_status</td><td>string</td><td>AI坐席处理状态</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+  <tr class="highlight"><td>data</td><td>ai_transcription</td><td>map&lt;string, string&gt;</td><td>AI转录内容，key为cdr_id</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+</table>
+
+<p><strong>ai_receptionist_status 枚举值:</strong></p>
+<table>
+  <tr><th>值</th><th>说明</th></tr>
+  <tr><td>resolved</td><td>已解决</td></tr>
+  <tr><td>unresolved</td><td>未解决</td></tr>
+  <tr><td>transfered</td><td>已转接</td></tr>
+  <tr><td>noprocessingresult</td><td>无处理结果</td></tr>
+</table>
+
+<!-- Download API -->
+<h5>1.3 下载通话记录</h5>
+<div class="api-box">
+  <span class="method method-get">GET</span>
+  <span class="api-path">/api/v2.0/cdr/download</span>
+  <p class="api-desc">生成通话记录下载链接，支持 AI 字段筛选</p>
+</div>
+
+<p><strong>请求参数 - 新增字段（同 Search）:</strong></p>
+<table>
+  <tr><th>字段</th><th>类型</th><th>说明</th><th>标注</th></tr>
+  <tr class="highlight"><td>ai_transcription</td><td>string</td><td>AI转录/总结内容筛选</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+  <tr class="highlight"><td>ai_receptionist_list</td><td>string</td><td>AI坐席筛选，用逗号分隔id</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+  <tr class="highlight"><td>ai_receptionist_status</td><td>string</td><td>AI处理状态筛选</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+</table>
+</div>
+
+<hr>
+
+<!-- ==================== CDR Download 模块 ==================== -->
+<div class="section">
+<h4>2. CDR 下载模块</h4>
+<p class="file-path">Proto 文件: gosrv/src/basicsrv/proto/cdrdownload.proto</p>
+
+<h5>2.1 查看下载内容</h5>
+<div class="api-box">
+  <span class="method method-get">GET</span>
+  <span class="api-path">/api/v1.0/cdrdownload/view</span>
+  <p class="api-desc">查看CDR下载内容，支持 AI 字段筛选</p>
+</div>
+
+<p><strong>请求参数（CdrDownloadParam）- 新增字段:</strong></p>
+<table>
+  <tr><th>字段</th><th>类型</th><th>说明</th><th>标注</th></tr>
+  <tr class="highlight"><td>ai_transcription</td><td>string</td><td>AI转录/总结内容筛选</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+  <tr class="highlight"><td>ai_receptionist</td><td>repeated OptionParam</td><td>AI坐席筛选</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+  <tr class="highlight"><td>ai_resolved_status</td><td>string</td><td>AI处理状态筛选</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+</table>
+
+<p><strong>请求示例:</strong></p>
+<pre>
+{
+  <span class="key">"access_token"</span>: <span class="string">"xxx"</span>,
+  <span class="key">"page"</span>: <span class="number">1</span>,
+  <span class="key">"page_size"</span>: <span class="number">20</span>,
+  <span class="ai-new"><span class="key">"ai_transcription"</span>: <span class="string">"退款咨询"</span>,</span>
+  <span class="ai-new"><span class="key">"ai_receptionist"</span>: [
+    { <span class="key">"type"</span>: <span class="string">"aireceptionist"</span>, <span class="key">"value"</span>: <span class="string">"9000"</span> }
+  ],</span>
+  <span class="ai-new"><span class="key">"ai_resolved_status"</span>: <span class="string">"resolved"</span></span>
+}
+</pre>
+
+<p><strong>响应示例（CdrDownloadViewResponse）:</strong></p>
+<pre>
+{
+  <span class="key">"errcode"</span>: <span class="number">0</span>,
+  <span class="key">"errmsg"</span>: <span class="string">"success"</span>,
+  <span class="key">"total_number"</span>: <span class="number">50</span>,
+  <span class="key">"data"</span>: [
+    {
+      <span class="key">"id"</span>: <span class="string">"12345"</span>,
+      <span class="key">"time"</span>: <span class="string">"2024-01-15 10:30:00"</span>,
+      <span class="key">"call_from"</span>: <span class="string">"13800138000"</span>,
+      <span class="key">"call_to"</span>: <span class="string">"1001"</span>,
+      <span class="ai-new"><span class="key">"ai_transcription"</span>: <span class="string">"客户咨询退款问题..."</span>,</span>
+      <span class="ai-new"><span class="key">"ai_receptionist"</span>: <span class="string">"AI客服助手(9000)"</span>,</span>
+      <span class="ai-new"><span class="key">"ai_resolved_status"</span>: <span class="string">"resolved"</span></span>
+    }
+  ]
+}
+</pre>
+
+<h5>2.2 下载 CDR</h5>
+<div class="api-box">
+  <span class="method method-get">GET</span>
+  <span class="api-path">/api/v1.0/cdrdownload/download</span>
+  <p class="api-desc">下载CDR文件</p>
+</div>
+
+<h5>2.3 查看下载详情</h5>
+<div class="api-box">
+  <span class="method method-get">GET</span>
+  <span class="api-path">/api/v1.0/cdrdownload/viewdetail</span>
+  <p class="api-desc">查看CDR下载详情</p>
+</div>
+</div>
+
+<hr>
+
+<!-- ==================== CDR Schedule 模块 ==================== -->
+<div class="section">
+<h4>3. CDR 定时任务模块</h4>
+<p class="file-path">Proto 文件: gosrv/src/basicsrv/proto/cdrschedule.proto</p>
+
+<h5>3.1 创建定时任务</h5>
+<div class="api-box">
+  <span class="method method-post">POST</span>
+  <span class="api-path">/api/v1.0/cdrschedule/create</span>
+  <p class="api-desc">创建CDR定时任务，支持 AI 字段筛选条件</p>
+</div>
+
+<p><strong>请求参数（CdrScheduleCreateParam）- 新增字段:</strong></p>
+<table>
+  <tr><th>字段</th><th>类型</th><th>说明</th><th>标注</th></tr>
+  <tr class="highlight"><td>ai_transcription</td><td>string</td><td>AI转录/总结内容筛选</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+  <tr class="highlight"><td>ai_receptionist</td><td>string</td><td>AI坐席筛选</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+  <tr class="highlight"><td>ai_resolved_status</td><td>repeated string</td><td>AI处理状态筛选（支持多选）</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+</table>
+
+<p><strong>请求示例:</strong></p>
+<pre>
+{
+  <span class="key">"access_token"</span>: <span class="string">"xxx"</span>,
+  <span class="key">"name"</span>: <span class="string">"AI通话日报"</span>,
+  <span class="key">"schedule_type"</span>: <span class="string">"daily"</span>,
+  <span class="key">"format"</span>: <span class="string">"csv"</span>,
+  <span class="ai-new"><span class="key">"ai_transcription"</span>: <span class="string">"投诉"</span>,</span>
+  <span class="ai-new"><span class="key">"ai_receptionist"</span>: <span class="string">"9000,9001"</span>,</span>
+  <span class="ai-new"><span class="key">"ai_resolved_status"</span>: [<span class="string">"resolved"</span>, <span class="string">"unresolved"</span>]</span>
+}
+</pre>
+
+<h5>3.2 更新定时任务</h5>
+<div class="api-box">
+  <span class="method method-post">POST</span>
+  <span class="api-path">/api/v1.0/cdrschedule/update</span>
+  <p class="api-desc">更新CDR定时任务（参数同 create）</p>
+</div>
+
+<h5>3.3 获取定时任务详情</h5>
+<div class="api-box">
+  <span class="method method-get">GET</span>
+  <span class="api-path">/api/v1.0/cdrschedule/get</span>
+  <p class="api-desc">获取CDR定时任务详情</p>
+</div>
+
+<p><strong>响应示例（CdrScheduleResponse）:</strong></p>
+<pre>
+{
+  <span class="key">"errcode"</span>: <span class="number">0</span>,
+  <span class="key">"errmsg"</span>: <span class="string">"success"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"id"</span>: <span class="number">1</span>,
+    <span class="key">"name"</span>: <span class="string">"AI通话日报"</span>,
+    <span class="key">"schedule_type"</span>: <span class="string">"daily"</span>,
+    <span class="key">"format"</span>: <span class="string">"csv"</span>,
+    <span class="ai-new"><span class="key">"ai_transcription"</span>: <span class="string">"投诉"</span>,</span>
+    <span class="ai-new"><span class="key">"ai_receptionist"</span>: <span class="string">"9000,9001"</span>,</span>
+    <span class="ai-new"><span class="key">"ai_resolved_status"</span>: [<span class="string">"resolved"</span>, <span class="string">"unresolved"</span>]</span>
+  }
+}
+</pre>
+</div>
+
+<hr>
+
+<!-- ==================== Operation Permission 模块 ==================== -->
+<div class="section">
+<h4>4. 操作权限模块</h4>
+<p class="file-path">Proto 文件: gosrv/src/basicsrv/proto/operationpermission.proto</p>
+
+<h5>4.1 创建权限配置</h5>
+<div class="api-box">
+  <span class="method method-post">POST</span>
+  <span class="api-path">/api/v1.0/operationpermission/create</span>
+  <p class="api-desc">创建操作权限配置，新增 AI 功能权限字段</p>
+</div>
+
+<p><strong>请求参数（OperationPermissionOption）- 新增字段:</strong></p>
+<table>
+  <tr><th>字段</th><th>类型</th><th>说明</th><th>标注</th></tr>
+  <tr class="highlight"><td>ai_voicemail_transcription</td><td>int32</td><td>AI语音留言转录权限 (0:禁用, 1:启用)</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+  <tr class="highlight"><td>ai_call_transcription</td><td>int32</td><td>AI通话转录权限 (0:禁用, 1:启用)</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+</table>
+
+<p><strong>请求示例:</strong></p>
+<pre>
+{
+  <span class="key">"access_token"</span>: <span class="string">"xxx"</span>,
+  <span class="key">"name"</span>: <span class="string">"管理员权限"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"setting_security"</span>: <span class="number">1</span>,
+    <span class="key">"features_timezone"</span>: <span class="number">1</span>,
+    <span class="ai-new"><span class="key">"ai_voicemail_transcription"</span>: <span class="number">1</span>,</span>   <span class="comment">// [AI-NEW]</span>
+    <span class="ai-new"><span class="key">"ai_call_transcription"</span>: <span class="number">1</span></span>          <span class="comment">// [AI-NEW]</span>
+  }
+}
+</pre>
+
+<h5>4.2 更新权限配置</h5>
+<div class="api-box">
+  <span class="method method-post">POST</span>
+  <span class="api-path">/api/v1.0/operationpermission/update</span>
+  <p class="api-desc">更新操作权限配置（参数同 create）</p>
+</div>
+
+<h5>4.3 获取权限配置</h5>
+<div class="api-box">
+  <span class="method method-get">GET</span>
+  <span class="api-path">/api/v1.0/operationpermission/get</span>
+  <p class="api-desc">获取操作权限配置详情</p>
+</div>
+
+<p><strong>响应示例（OperationPermissionResponse）:</strong></p>
+<pre>
+{
+  <span class="key">"errcode"</span>: <span class="number">0</span>,
+  <span class="key">"errmsg"</span>: <span class="string">"success"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"id"</span>: <span class="number">1</span>,
+    <span class="key">"name"</span>: <span class="string">"管理员权限"</span>,
+    <span class="key">"option"</span>: {
+      <span class="key">"setting_security"</span>: <span class="number">1</span>,
+      <span class="key">"features_timezone"</span>: <span class="number">1</span>,
+      <span class="ai-new"><span class="key">"ai_voicemail_transcription"</span>: <span class="number">1</span>,</span>
+      <span class="ai-new"><span class="key">"ai_call_transcription"</span>: <span class="number">1</span></span>
+    }
+  }
+}
+</pre>
+
+<h5>4.4 获取权限列表</h5>
+<div class="api-box">
+  <span class="method method-get">GET</span>
+  <span class="api-path">/api/v1.0/operationpermission/list</span>
+  <p class="api-desc">获取操作权限配置列表</p>
+</div>
+</div>
+
+<hr>
+
+<!-- ==================== Preferences 模块 ==================== -->
+<div class="section">
+<h4>5. 系统偏好设置模块</h4>
+<p class="file-path">Proto 文件: gosrv/src/basicsrv/proto/preferences.proto</p>
+
+<h5>5.1 获取系统设置</h5>
+<div class="api-box">
+  <span class="method method-get">GET</span>
+  <span class="api-path">/api/v1.0/preferences/get</span>
+  <p class="api-desc">获取系统偏好设置，包含 AI 坐席号码范围配置</p>
+</div>
+
+<p><strong>响应示例（PreferencesResponse）:</strong></p>
+<pre>
+{
+  <span class="key">"errcode"</span>: <span class="number">0</span>,
+  <span class="key">"errmsg"</span>: <span class="string">"success"</span>,
+  <span class="key">"data"</span>: {
+    <span class="key">"extension_start"</span>: <span class="string">"1000"</span>,
+    <span class="key">"extension_end"</span>: <span class="string">"5999"</span>,
+    <span class="key">"ring_group_start"</span>: <span class="string">"6000"</span>,
+    <span class="key">"ring_group_end"</span>: <span class="string">"6099"</span>,
+    <span class="ai-new"><span class="key">"ai_receptionist_start"</span>: <span class="string">"60000"</span>,</span>      <span class="comment">// [AI-NEW]</span>
+    <span class="ai-new"><span class="key">"ai_receptionist_end"</span>: <span class="string">"60099"</span>,</span>        <span class="comment">// [AI-NEW]</span>
+    <span class="ai-new"><span class="key">"ai_receptionist_auto_update"</span>: <span class="number">1</span></span>       <span class="comment">// [AI-NEW]</span>
+  }
+}
+</pre>
+
+<p><strong>响应字段（Preferences）- 新增字段:</strong></p>
+<table>
+  <tr><th>字段</th><th>类型</th><th>说明</th><th>标注</th></tr>
+  <tr class="highlight"><td>ai_receptionist_start</td><td>string</td><td>AI坐席号码范围开始（最大7位数字）</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+  <tr class="highlight"><td>ai_receptionist_end</td><td>string</td><td>AI坐席号码范围结束（最大7位数字）</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+  <tr class="highlight"><td>ai_receptionist_auto_update</td><td>int32</td><td>AI坐席号码范围是否已自动更新 (0:未更新, 1:已更新)</td><td><span class="ai-tag-new">[AI-NEW]</span></td></tr>
+</table>
+
+<h5>5.2 更新系统设置</h5>
+<div class="api-box">
+  <span class="method method-post">POST</span>
+  <span class="api-path">/api/v1.0/preferences/update</span>
+  <p class="api-desc">更新系统偏好设置</p>
+</div>
+
+<p><strong>请求示例:</strong></p>
+<pre>
+{
+  <span class="key">"access_token"</span>: <span class="string">"xxx"</span>,
+  <span class="key">"data"</span>: {
+    <span class="ai-new"><span class="key">"ai_receptionist_start"</span>: <span class="string">"60000"</span>,</span>
+    <span class="ai-new"><span class="key">"ai_receptionist_end"</span>: <span class="string">"60099"</span></span>
+  }
+}
+</pre>
+
+<blockquote>
+<strong>说明:</strong> 大分机设备（>6000分机）会在首次升级时自动将 AI 坐席号码范围设置为 <code>60000 - 60099</code>，并将 <code>ai_receptionist_auto_update</code> 标记为 1。
+</blockquote>
+</div>
+
+<hr>
+
+<!-- ==================== 汇总 ==================== -->
+<div class="section">
+<h4>修改汇总</h4>
+
+<table>
+  <tr><th>模块</th><th>Proto 文件</th><th>涉及接口</th><th>新增字段数</th></tr>
+  <tr><td>CDR 通话记录</td><td>cdrv2.proto</td><td>/cdr/search, /cdr/detail, /cdr/download</td><td>6</td></tr>
+  <tr><td>CDR 下载</td><td>cdrdownload.proto</td><td>/cdrdownload/view, /cdrdownload/download</td><td>3</td></tr>
+  <tr><td>CDR 定时任务</td><td>cdrschedule.proto</td><td>/cdrschedule/create, /cdrschedule/update, /cdrschedule/get</td><td>3</td></tr>
+  <tr><td>操作权限</td><td>operationpermission.proto</td><td>/operationpermission/create, /operationpermission/update, /operationpermission/get</td><td>2</td></tr>
+  <tr><td>系统偏好设置</td><td>preferences.proto</td><td>/preferences/get, /preferences/update</td><td>3</td></tr>
+  <tr><th>总计</th><th>5 个文件</th><th>12+ 个接口</th><th>17 个字段</th></tr>
+</table>
+
+<p><strong>字段分类统计:</strong></p>
+<table>
+  <tr><th>分类</th><th>字段数</th><th>说明</th></tr>
+  <tr><td><span class="ai-tag">[AI-RECEPTIONIST]</span></td><td>9</td><td>AI坐席相关字段（筛选、状态、时长、号码范围等）</td></tr>
+  <tr><td><span class="ai-tag">[AI-TRANSCRIPTION]</span></td><td>4</td><td>AI转录相关字段（内容筛选、转录状态）</td></tr>
+  <tr><td><span class="ai-tag">[AI-SUMMARY]</span></td><td>1</td><td>AI摘要相关字段（是否存在摘要）</td></tr>
+  <tr><td><span class="ai-tag">[AI-PERMISSION]</span></td><td>2</td><td>AI权限相关字段（语音留言转录、通话转录）</td></tr>
+  <tr><td><span class="ai-tag">[AI-CONFIG]</span></td><td>1</td><td>AI配置相关字段（自动更新标记）</td></tr>
+</table>
+</div>
+
+</body>
+</html>
